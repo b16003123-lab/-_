@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Мессенджер</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0e1014;--panel:#161a21;--p2:#1e232c;--bd:#262b35;--ac:#4f8cff;--ac2:#3a6fd8;--tx:#e9ecf1;--mu:#8792a3;--own:#2f5fb0;--ok:#3ddc84;--warn:#f0b429;--err:#ff5c5c}
+html,body{height:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);height:100dvh;overflow:hidden}
+.screen{display:none;height:100dvh}.screen.on{display:flex}
+button,input{font:inherit}
+.primary{background:var(--ac);border:0;border-radius:10px;padding:12px;color:#fff;font-weight:600;cursor:pointer}
+.primary:hover{background:var(--ac2)}
+.ib{background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.ib:hover{border-color:var(--ac)}
+.sub{font-size:12px;color:var(--mu)}
+
+/* вход */
+#auth{align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--bd);border-radius:18px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
+.card h1{margin:0 0 4px;font-size:22px;text-align:center}
+.card input{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;color:var(--tx);font-size:15px;outline:none}
+.card input:focus{border-color:var(--ac)}
+.tabs{display:flex;background:var(--p2);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:none;color:var(--mu);padding:8px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#fff}
+.err{color:var(--err);font-size:13px;text-align:center;margin:0;min-height:16px}
+#other{color:var(--mu);font-size:13px;text-align:center}
+
+/* приложение */
+#app{padding-top:env(safe-area-inset-top)}
+aside{width:320px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+aside>header,main>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--bd);min-height:61px}
+main>header{justify-content:flex-start}
+#back{display:none}
+.actions{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd)}
+.actions .ib{flex:1}
+#list{overflow-y:auto;flex:1}
+.item{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--bd)}
+.item:hover,.item.on{background:var(--p2)}
+.av{position:relative;width:42px;height:42px;border-radius:50%;flex:0 0 auto;background:linear-gradient(135deg,#4f8cff,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:700}
+.av.dot::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--panel)}
+.ib2{min-width:0;flex:1}
+.nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd{background:var(--ac);border-radius:10px;font-size:12px;padding:2px 7px;font-weight:600}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.empty{margin:auto;color:var(--mu);font-size:14px}
+.m{display:flex}.m.own{justify-content:flex-end}
+.bub{max-width:min(75%,520px);padding:8px 12px;border-radius:16px;background:var(--p2);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.own .bub{background:var(--own);border-bottom-right-radius:5px}
+.m:not(.own) .bub{border-bottom-left-radius:5px}
+.snd{font-size:12px;font-weight:600;color:#8ab4ff;margin-bottom:2px}
+.tx{font-size:15px;line-height:1.4}
+.tm{font-size:11px;color:rgba(255,255,255,.55);margin-top:3px;text-align:right}
+#form{display:flex;gap:10px;padding:12px 14px;background:var(--panel);border-top:1px solid var(--bd);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#form input{flex:1;min-width:0;background:var(--p2);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;color:var(--tx);outline:none}
+#form input:focus{border-color:var(--ac)}
+#form .primary{width:46px;padding:0}
+@media(max-width:700px){
+  aside{width:100%;border:0}
+  main{display:none}
+  #app.open aside{display:none}
+  #app.open main{display:flex}
+  #back{display:block}
+}
+</style>
+</head>
+<body>
+
+<section id="auth" class="screen on">
+  <form id="authForm" class="card">
+    <h1>💬 Мессенджер</h1>
+    <div class="tabs">
+      <button type="button" data-m="login" class="on">Вход</button>
+      <button type="button" data-m="register">Регистрация</button>
+    </div>
+    <input id="login" placeholder="Логин" autocomplete="username" autocapitalize="none" maxlength="20">
+    <input id="pass" type="password" placeholder="Пароль" autocomplete="current-password" maxlength="100">
+    <input id="pass2" type="password" placeholder="Повторите пароль" autocomplete="new-password" maxlength="100" hidden>
+    <button id="go" class="primary">Войти</button>
+    <p id="err" class="err"></p>
+    <a id="other" href="#" hidden>Войти под другим логином</a>
+  </form>
+</section>
+
+<section id="app" class="screen">
+  <aside>
+    <header>
+      <div><b id="meName"></b><div class="sub" id="conn"></div></div>
+      <button id="logout" class="ib" type="button">Выйти</button>
+    </header>
+    <div class="actions">
+      <button id="newDm" class="ib" type="button">+ Личный чат</button>
+      <button id="newGroup" class="ib" type="button">+ Группа</button>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <header>
+      <button id="back" class="ib" type="button">←</button>
+      <div><b id="title">Выберите чат</b><div class="sub" id="sub"></div></div>
+    </header>
+    <div id="msgs"><div class="empty">Выберите чат слева</div></div>
+    <form id="form" autocomplete="off">
+      <input id="text" maxlength="2000" placeholder="Сообщение...">
+      <button class="primary" title="Отправить">➤</button>
+    </form>
+  </main>
+</section>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+let ws, me = '', pw = '', mode = 'login', chats = {}, cur = null, online = [], hist = {}, unread = {};
+let retry = 0, authed = false, closing = false, timer = null;
+
+/* ---------- Вход / регистрация ---------- */
+const tabs = [...document.querySelectorAll('.tabs button')];
+function setMode(m) {
+  mode = m;
+  tabs.forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('pass2').hidden = m !== 'register';
+  $('go').textContent = m === 'login' ? 'Войти' : 'Создать аккаунт';
+  $('pass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('err').textContent = '';
+}
+tabs.forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+// запомненный логин: остаётся только ввести пароль
+const saved = localStorage.getItem('chat.login');
+if (saved) {
+  $('login').value = saved;
+  $('other').hidden = false;
+  setTimeout(() => $('pass').focus(), 50);
+}
+$('other').onclick = e => {
+  e.preventDefault();
+  localStorage.removeItem('chat.login');
+  $('login').value = '';
+  $('other').hidden = true;
+  $('login').focus();
+};
+
+$('authForm').onsubmit = e => {
+  e.preventDefault();
+  const l = $('login').value.trim(), p = $('pass').value;
+  if (!l || !p) { $('err').textContent = 'Введите логин и пароль'; return; }
+  if (mode === 'register' && p !== $('pass2').value) { $('err').textContent = 'Пароли не совпадают'; return; }
+  $('err').textContent = '';
+  me = l.toLowerCase(); pw = p; closing = false; authed = false;
+  connect();
+};
+
+/* ---------- Соединение ---------- */
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const setConn = t => $('conn').textContent = t;
+
+function connect() {
+  clearTimeout(timer);
+  setConn('подключение…');
+  const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  s.onopen = () => { if (ws === s) s.send(JSON.stringify({ t: authed ? 'login' : mode, login: me, password: pw })); };
+  s.onmessage = ev => { if (ws !== s) return; let d; try { d = JSON.parse(ev.data); } catch { return; } on(d); };
+  s.onclose = () => {
+    if (ws !== s) return;
+    setConn('нет связи');
+    if (authed && !closing) timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
+    else if (!authed && !$('err').textContent) $('err').textContent = 'Не удалось подключиться к серверу';
+  };
+}
+
+function show(app) {
+  $('auth').classList.toggle('on', !app);
+  $('app').classList.toggle('on', app);
+}
+
+/* ---------- События сервера ---------- */
+const otherOf = id => id.slice(3).split('|').find(x => x !== me) || me;
+const dispTitle = c => c.kind === 'dm' && c.title === me ? '⭐ Избранное' : c.title;
+function ensureChat(id) {
+  if (!chats[id]) chats[id] = { id, kind: id.startsWith('dm:') ? 'dm' : 'group', title: id.startsWith('dm:') ? otherOf(id) : 'Группа', last: null };
+  return chats[id];
+}
+
+function on(d) {
+  switch (d.t) {
+    case 'auth_ok':
+      authed = true; retry = 0; me = d.login;
+      localStorage.setItem('chat.login', me);
+      d.chats.forEach(c => chats[c.id] = c);
+      online = d.online;
+      $('meName').textContent = me;
+      $('pass').value = ''; $('pass2').value = '';
+      setConn('в сети');
+      show(true);
+      if (cur && chats[cur]) openChat(cur);
+      else { cur = null; renderList(); if (innerWidth > 700 && chats['g:general']) openChat('g:general'); }
+      break;
+    case 'auth_err':
+      $('err').textContent = d.text; closing = true; break;
+    case 'chats':
+      d.chats.forEach(c => chats[c.id] = c);
+      renderList();
+      if (d.open) openChat(d.open);
+      break;
+    case 'dm_ok':
+      ensureChat(d.chat); openChat(d.chat); break;
+    case 'history':
+      hist[d.chat] = d.messages;
+      if (d.chat === cur) renderMsgs();
+      break;
+    case 'message': {
+      const c = ensureChat(d.chat);
+      c.last = d.msg;
+      if (hist[d.chat]) hist[d.chat].push(d.msg);
+      if (d.chat === cur) appendMsg(d.msg);
+      else if (d.msg.from !== me) unread[d.chat] = (unread[d.chat] || 0) + 1;
+      renderList();
+      break;
+    }
+    case 'presence':
+      online = d.online; renderList(); updateSub(); break;
+    case 'error':
+      alert(d.text); break;
+  }
+}
+
+/* ---------- Список чатов ---------- */
+function renderList() {
+  const l = $('list'); l.innerHTML = '';
+  Object.values(chats).sort((a, b) => (b.last ? b.last.time : 0) - (a.last ? a.last.time : 0)).forEach(c => {
+    const it = document.createElement('div');
+    it.className = 'item' + (c.id === cur ? ' on' : '');
+    const av = document.createElement('div');
+    av.className = 'av' + (c.kind === 'dm' && c.title !== me && online.includes(c.title) ? ' dot' : '');
+    av.textContent = c.kind === 'group' ? '#' : c.title.charAt(0).toUpperCase();
+    const body = document.createElement('div'); body.className = 'ib2';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = dispTitle(c);
+    const pv = document.createElement('div'); pv.className = 'pv';
+    pv.textContent = c.last ? (c.last.from === me ? 'Вы: ' : (c.kind === 'group' ? c.last.from + ': ' : '')) + c.last.text : 'Нет сообщений';
+    body.append(nm, pv);
+    it.append(av, body);
+    if (unread[c.id]) { const b = document.createElement('div'); b.className = 'bd'; b.textContent = unread[c.id]; it.appendChild(b); }
+    it.onclick = () => openChat(c.id);
+    l.appendChild(it);
+  });
+}
+
+function updateSub() {
+  const c = chats[cur]; if (!c) { $('sub').textContent = ''; return; }
+  $('sub').textContent = c.kind === 'group' ? (c.count || '') + ' участн.' : (c.title === me ? 'Заметки для себя' : online.includes(c.title) ? 'в сети' : 'не в сети');
+}
+
+/* ---------- Сообщения ---------- */
+function openChat(id) {
+  cur = id; unread[id] = 0;
+  const c = ensureChat(id);
+  $('app').classList.add('open');
+  $('title').textContent = dispTitle(c);
+  updateSub();
+  if (hist[id]) renderMsgs(); else $('msgs').innerHTML = '';
+  send({ t: 'open', chat: id });
+  renderList();
+  if (innerWidth > 700) $('text').focus();
+}
+
+function renderMsgs() {
+  const box = $('msgs'); box.innerHTML = '';
+  const arr = hist[cur] || [];
+  if (!arr.length) { box.innerHTML = '<div class="empty">Сообщений пока нет</div>'; return; }
+  arr.forEach(m => appendMsg(m, true));
+  box.scrollTop = box.scrollHeight;
+}
+
+function appendMsg(m, bulk) {
+  const box = $('msgs');
+  const emp = box.querySelector('.empty'); if (emp) emp.remove();
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  const own = m.from === me;
+  const row = document.createElement('div'); row.className = 'm' + (own ? ' own' : '');
+  const b = document.createElement('div'); b.className = 'bub';
+  if (!own && chats[cur] && chats[cur].kind === 'group') {
+    const s = document.createElement('div'); s.className = 'snd'; s.textContent = m.from; b.appendChild(s);
+  }
+  const t = document.createElement('div'); t.className = 'tx'; t.textContent = m.text; b.appendChild(t);
+  const tm = document.createElement('div'); tm.className = 'tm';
+  tm.textContent = new Date(m.time).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  b.appendChild(tm);
+  row.appendChild(b); box.appendChild(row);
+  if (!bulk && (own || near)) box.scrollTop = box.scrollHeight;
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text || !cur) return;
+  if (!ws || ws.readyState !== 1) { alert('Нет соединения с сервером'); return; }
+  send({ t: 'send', chat: cur, text });
+  $('text').value = ''; $('text').focus();
+};
+
+/* ---------- Кнопки ---------- */
+$('newDm').onclick = () => {
+  const u = prompt('Логин пользователя (свой логин — «Избранное»):');
+  if (u && u.trim()) send({ t: 'dm', user: u.trim() });
+};
+$('newGroup').onclick = () => {
+  const name = prompt('Название группы:'); if (!name || !name.trim()) return;
+  const m = prompt('Логины участников через запятую:') || '';
+  send({ t: 'create_group', name: name.trim(), members: m.split(',') });
+};
+$('back').onclick = () => { cur = null; $('app').classList.remove('open'); renderList(); };
+$('logout').onclick = () => {
+  closing = true; authed = false; pw = ''; clearTimeout(timer);
+  if (ws) { try { ws.close(); } catch {} ws = null; }
+  chats = {}; hist = {}; unread = {}; cur = null;
+  $('app').classList.remove('open');
+  $('msgs').innerHTML = '<div class="empty">Выберите чат слева</div>';
+  $('title').textContent = 'Выберите чат'; $('sub').textContent = '';
+  show(false);
+  $('login').value = localStorage.getItem('chat.login') || '';
+  $('pass').focus();
+};
+})();
+</script>
+</body>
+</html>
